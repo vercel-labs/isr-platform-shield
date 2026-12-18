@@ -95,7 +95,6 @@ function IconPicker({
                   variant="outline"
                   size="sm"
                   className="ml-auto rounded-sm"
-                  onClick={() => setIsPickerOpen(!isPickerOpen)}
                 >
                   <Smile className="h-4 w-4 mr-2" />
                   Select Emoji
