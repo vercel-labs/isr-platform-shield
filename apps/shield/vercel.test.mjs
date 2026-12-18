@@ -22,9 +22,9 @@ function credentialedRoutes(routes) {
 }
 
 for (const target of ["preview", "production"]) {
-  test(`${target}: only public reads and www POST / get the upstream secret`, () => {
+  test(`${target}: only public reads get the upstream secret`, () => {
     const rules = credentialedRoutes(loadRoutes({ VERCEL_TARGET_ENV: target }));
-    assert.equal(rules.length, 5);
+    assert.equal(rules.length, 4);
     const matches = (pathname, method = "GET") =>
       rules.filter((rule) => rule.methods.includes(method) && new RegExp(rule.src).test(pathname));
 
@@ -36,22 +36,12 @@ for (const target of ["preview", "production"]) {
       assert.equal(matches(path, "GET").length, 0, path);
       assert.equal(matches(path, "POST").length, 0, path);
     }
-    for (const path of ["/1", "/favicon.ico", "/_next/static/chunks/main.js"]) {
+    for (const path of ["/", "/1", "/favicon.ico", "/_next/static/chunks/main.js"]) {
       assert.equal(matches(path, "POST").length, 0, path);
     }
 
-    const postRoot = matches("/", "POST");
-    assert.equal(postRoot.length, 1);
-    assert.deepEqual(postRoot[0].methods, ["POST"]);
-    assert.equal(postRoot[0].dest, "https://$CORE_HOST/s/www");
-    const hostRegex = new RegExp(postRoot[0].has[0].value);
-    assert.ok(hostRegex.test("www.high-performance-platform.com"));
-    assert.ok(!hostRegex.test("cool.high-performance-platform.com"));
-    assert.ok(!hostRegex.test("high-performance-platform.com"));
-    assert.ok(!postRoot[0].transforms.some(({ type, target }) =>
-      type === "response.headers" && target.key === "CDN-Cache-Control"));
-
     for (const rule of rules) {
+      assert.deepEqual(rule.methods, ["GET", "HEAD"]);
       assert.ok(rule.dest.startsWith("https://$CORE_HOST/"));
       assert.deepEqual(rule.transforms.find(({ op, target }) => op === "set" && target.key === bypassHeader), {
         type: "request.headers", op: "set", target: { key: bypassHeader },

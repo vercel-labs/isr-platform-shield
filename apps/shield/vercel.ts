@@ -78,9 +78,9 @@ export const config: VercelConfig = {
       ],
       permanent: true,
     }) as Redirect,
-    // Only public reads and the www homepage subdomain-creation Server Action
-    // get the Core credential. Keep admin, APIs, and the catch-all on their
-    // existing routes without an injected credential.
+    // Only public reads get the Core credential. Server Action POSTs can
+    // select admin actions regardless of the page URL, so keep all POSTs,
+    // admin, APIs, and the catch-all without an injected credential.
     ...(useCoreBypass
       ? [
           coreBypassRewrite(
@@ -88,10 +88,6 @@ export const config: VercelConfig = {
             `https://${core}/_next/static/$1`,
           ),
           coreBypassRewrite("/favicon.ico", `https://${core}/favicon.ico`),
-          coreBypassRewrite("/", `https://${core}/s/www`, {
-            methods: ["POST"],
-            host: "^www\\.[^.]+\\.[^.]+$",
-          }),
           coreBypassRewrite("/", `https://${core}/s/$subdomain`, {
             host: "^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$",
             cache: true,
