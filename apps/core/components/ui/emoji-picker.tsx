@@ -46,9 +46,17 @@ function EmojiPickerSearch({
 	);
 }
 
-function EmojiPickerRow({ children }: EmojiPickerListRowProps) {
+function EmojiPickerRow({
+	children,
+	className,
+	...props
+}: EmojiPickerListRowProps) {
 	return (
-		<div className="scroll-my-1 px-1" data-slot="emoji-picker-row">
+		<div
+			className={cn("scroll-my-1 px-1", className)}
+			data-slot="emoji-picker-row"
+			{...props}
+		>
 			{children}
 		</div>
 	);
@@ -57,6 +65,7 @@ function EmojiPickerRow({ children }: EmojiPickerListRowProps) {
 function EmojiPickerEmoji({
 	emoji,
 	className,
+	...props
 }: EmojiPickerListEmojiProps) {
 	return (
 		<button
@@ -66,6 +75,7 @@ function EmojiPickerEmoji({
 				className,
 			)}
 			data-slot="emoji-picker-emoji"
+			{...props}
 		>
 			{emoji.emoji}
 		</button>
@@ -74,11 +84,17 @@ function EmojiPickerEmoji({
 
 function EmojiPickerCategoryHeader({
 	category,
+	className,
+	...props
 }: EmojiPickerListCategoryHeaderProps) {
 	return (
 		<div
-			className="bg-popover text-muted-foreground px-3 pb-2 pt-3.5 text-xs leading-none"
+			className={cn(
+				"bg-popover text-muted-foreground px-3 pb-2 pt-3.5 text-xs leading-none",
+				className,
+			)}
 			data-slot="emoji-picker-category-header"
+			{...props}
 		>
 			{category.label}
 		</div>
