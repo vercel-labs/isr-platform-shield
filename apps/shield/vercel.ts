@@ -36,18 +36,28 @@ const useCoreBypass = target === "preview" || target === "production";
 const bypassHeader = "x-vercel-protection-bypass";
 const bypassCookie = "x-vercel-set-bypass-cookie";
 
-function publicCoreRewrite(src: string, dest: string, tenant = false): Route {
+function coreBypassRewrite(
+  src: string,
+  dest: string,
+  {
+    methods = ["GET", "HEAD"],
+    host,
+    cache = false,
+  }: {
+    methods?: string[];
+    host?: string;
+    cache?: boolean;
+  } = {},
+): Route {
   const route = routes.rewrite(src, dest, {
     requestHeaders: { [bypassHeader]: deploymentEnv("VERCEL_BYPASS_TOKEN") },
-    ...(tenant && {
-      has: [matchers.host("^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$")],
-      responseHeaders: cacheHeader,
-    }),
+    ...(host ? { has: [matchers.host(host)] } : {}),
+    ...(cache ? { responseHeaders: cacheHeader } : {}),
   }) as Route;
 
   return {
     ...route,
-    methods: ["GET", "HEAD"],
+    methods,
     transforms: [
       // The credential is for this upstream request only, not a browser cookie.
       { type: "request.headers", op: "delete", target: { key: bypassCookie } },
@@ -68,20 +78,31 @@ export const config: VercelConfig = {
       ],
       permanent: true,
     }) as Redirect,
-    // Only public reads get the Core credential. Keep admin, APIs, and the
-    // catch-all on their existing routes without an injected credential.
+    // Only public reads and the www homepage subdomain-creation Server Action
+    // get the Core credential. Keep admin, APIs, and the catch-all on their
+    // existing routes without an injected credential.
     ...(useCoreBypass
       ? [
-          publicCoreRewrite(
+          coreBypassRewrite(
             "/_next/static/((?:[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*/)*[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*)",
             `https://${core}/_next/static/$1`,
           ),
-          publicCoreRewrite("/favicon.ico", `https://${core}/favicon.ico`),
-          publicCoreRewrite("/", `https://${core}/s/$subdomain`, true),
-          publicCoreRewrite(
+          coreBypassRewrite("/favicon.ico", `https://${core}/favicon.ico`),
+          coreBypassRewrite("/", `https://${core}/s/www`, {
+            methods: ["POST"],
+            host: "^www\\.[^.]+\\.[^.]+$",
+          }),
+          coreBypassRewrite("/", `https://${core}/s/$subdomain`, {
+            host: "^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$",
+            cache: true,
+          }),
+          coreBypassRewrite(
             "/((?![aA][dD][mM][iI][nN]$)[a-zA-Z0-9-]+)",
             `https://${core}/s/$subdomain/$1`,
-            true,
+            {
+              host: "^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$",
+              cache: true,
+            },
           ),
         ]
       : []),

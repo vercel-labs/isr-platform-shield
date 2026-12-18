@@ -35,7 +35,7 @@ CDN rewrites cannot attach an OIDC token. To authenticate public tenant pages an
 2. In the Shield project, add it as a Secret environment variable named `VERCEL_BYPASS_TOKEN`, scoped to **Preview and Production only**. Keep it out of Development, `.env.local`, and source control. Make sure Shield exposes the Vercel system environment variables so `vercel.ts` can identify the deployment target.
 3. Verify `CORE_HOST` points to the intended Core hostname in each environment, then redeploy Shield. On a Preview deployment, verify that an uncached tenant page, a post, and its assets load through Shield while direct requests to protected Core still require authentication.
 
-Shield injects the secret only as an upstream request header on public read routes. The admin, invalidation, and fallback routes do not receive it and still require their own authorization. Do not use this secret to make those routes accessible.
+Shield injects the secret only as an upstream request header on public read routes and `POST /` on `www` (for the homepage subdomain creation form). The admin, invalidation, and fallback routes do not receive it and still require their own authorization. Do not use this secret to make those routes accessible.
 
 ## Development
 
