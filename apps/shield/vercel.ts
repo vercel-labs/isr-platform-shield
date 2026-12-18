@@ -1,4 +1,4 @@
-import type { Redirect, Rewrite, VercelConfig } from "@vercel/config/v1";
+import type { Redirect, Rewrite, Route, VercelConfig } from "@vercel/config/v1";
 import { deploymentEnv, routes, matchers } from "@vercel/config/v1";
 
 // Root domain for checking if redirect needed - all apex traffic should go through www.
@@ -31,6 +31,33 @@ const rewrites = {
   ],
 };
 
+const target = process.env.VERCEL_TARGET_ENV ?? process.env.VERCEL_ENV;
+const useCoreBypass = target === "preview" || target === "production";
+const bypassHeader = "x-vercel-protection-bypass";
+const bypassCookie = "x-vercel-set-bypass-cookie";
+
+function publicCoreRewrite(src: string, dest: string, tenant = false): Route {
+  const route = routes.rewrite(src, dest, {
+    requestHeaders: { [bypassHeader]: deploymentEnv("VERCEL_BYPASS_TOKEN") },
+    ...(tenant && {
+      has: [matchers.host("^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$")],
+      responseHeaders: cacheHeader,
+    }),
+  }) as Route;
+
+  return {
+    ...route,
+    methods: ["GET", "HEAD"],
+    transforms: [
+      // The credential is for this upstream request only, not a browser cookie.
+      { type: "request.headers", op: "delete", target: { key: bypassCookie } },
+      { type: "request.query", op: "delete", target: { key: bypassCookie } },
+      { type: "request.query", op: "delete", target: { key: bypassHeader } },
+      ...(route.transforms ?? []),
+    ],
+  };
+}
+
 // Exported project config
 export const config: VercelConfig = {
   framework: "nextjs",
@@ -41,6 +68,23 @@ export const config: VercelConfig = {
       ],
       permanent: true,
     }) as Redirect,
+    // Only public reads get the Core credential. Keep admin, APIs, and the
+    // catch-all on their existing routes without an injected credential.
+    ...(useCoreBypass
+      ? [
+          publicCoreRewrite(
+            "/_next/static/((?:[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*/)*[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*)",
+            `https://${core}/_next/static/$1`,
+          ),
+          publicCoreRewrite("/favicon.ico", `https://${core}/favicon.ico`),
+          publicCoreRewrite("/", `https://${core}/s/$subdomain`, true),
+          publicCoreRewrite(
+            "/((?![aA][dD][mM][iI][nN]$)[a-zA-Z0-9-]+)",
+            `https://${core}/s/$subdomain/$1`,
+            true,
+          ),
+        ]
+      : []),
     ...rewrites.withoutCapturedHost.map(
       ([src, dest]) => routes.rewrite(src, dest) as Rewrite,
     ),
