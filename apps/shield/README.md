@@ -35,7 +35,7 @@ CDN rewrites cannot attach an OIDC token. To authenticate public tenant pages an
 2. In the Shield project, add it as a Secret environment variable named `VERCEL_BYPASS_TOKEN`, scoped to **Preview and Production only**. Keep it out of Development, `.env.local`, and source control. Make sure Shield exposes the Vercel system environment variables so `vercel.ts` can identify the deployment target.
 3. Verify `CORE_HOST` points to the intended Core hostname in each environment, then redeploy Shield. On a Preview deployment, verify that an uncached tenant page, a post, and its assets load through Shield while direct requests to protected Core still require authentication.
 
-Shield injects the secret only as an upstream request header on public read routes. POSTs, including the homepage form, do not receive it: Server Action dispatch is not restricted to the action displayed on a page. The admin, invalidation, and fallback routes do not receive it and still require their own authorization. Do not use this secret to make those routes accessible.
+Shield injects the secret only as an upstream request header on public read routes and `POST /api/subdomains` on `www` (a dedicated Core Route Handler for the homepage subdomain creation form). Page `POST`s do not receive the secret because Next.js App Router dispatches any Server Action ID sent in `Next-Action` on any page `POST`, which would expose admin Server Actions like `deleteSubdomainAction` (see [architecture](/docs/ARCHITECTURE.md#core-deployment-protection-and-public-writes)). The admin, invalidation, and fallback routes do not receive it and still require their own authorization. Do not use this secret to make those routes accessible.
 
 ## Development
 

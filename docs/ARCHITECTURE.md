@@ -315,3 +315,15 @@ graph LR
 ```
 
 The Shield extracts the subdomain from the host header using regex and rewrites all requests to Core's `/s/[subdomain]/[...path]` route structure. Preview deployment URLs are also handled.
+
+## Core Deployment Protection and Public Writes
+
+Core keeps Vercel Deployment Protection enabled so clients cannot bypass Shield's CDN cache and hit Core directly. Because CDN rewrites cannot attach an OIDC token for Trusted Sources, `apps/shield/vercel.ts` injects Core's Protection Bypass for Automation secret (`VERCEL_BYPASS_TOKEN`) as an upstream `x-vercel-protection-bypass` request header on explicitly allowed routes in Preview and Production, while stripping incoming `x-vercel-set-bypass-cookie` headers and query parameters so visitors cannot mint a bypass cookie.
+
+### Why public writes use a Route Handler instead of a Server Action
+
+Public subdomain creation on the `www` homepage intentionally uses a dedicated Route Handler (`POST /api/subdomains` in `apps/core/app/api/subdomains/route.ts`) rather than a Next.js Server Action. That looks less idiomatic in Next.js App Router, but it is a deliberate security boundary when proxying into a Deployment-Protected Core:
+
+- **Server Action dispatch is not scoped to the rendered page.** In Next.js App Router, any `POST` request to a page route can invoke *any* Server Action in the application by supplying its action ID in the `Next-Action` header.
+- **Authenticating `POST /` at Shield would expose admin Server Actions.** If Shield attached `x-vercel-protection-bypass` to `POST /` for `createSubdomainAction`, any unauthenticated caller could send a `Next-Action` header targeting `deleteSubdomainAction` (which relies on Core Deployment Protection rather than app-level auth) and delete tenants through the homepage URL.
+- **Route Handlers isolate the write surface.** By keeping all Shield page rewrites strictly `GET`/`HEAD` and granting the bypass header to `POST /api/subdomains` only on `www`, Shield cannot dispatch any Core Server Action. `POST /api/subdomains` only creates subdomains (enforcing JSON content-type, origin checks, input validation, and non-overwriting Redis writes), while `/admin` and `deleteSubdomainAction` stay behind Core Deployment Protection.

@@ -3,7 +3,6 @@
 import type React from "react";
 
 import { useState } from "react";
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,20 +19,14 @@ import {
   EmojiPickerSearch,
   EmojiPickerFooter,
 } from "@/components/ui/emoji-picker";
-import { createSubdomainAction } from "@/app/s/www/actions";
-
-type CreateState = {
-  error?: string;
-  success?: boolean;
-  subdomain?: string;
-  icon?: string;
-};
 
 function SubdomainInput({
-  defaultValue,
+  value,
+  onChange,
   host,
 }: {
-  defaultValue?: string;
+  value: string;
+  onChange: (value: string) => void;
   host?: string;
 }) {
   return (
@@ -45,7 +38,8 @@ function SubdomainInput({
             id="subdomain"
             name="subdomain"
             placeholder="your-subdomain"
-            defaultValue={defaultValue}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
             className="w-full rounded-r-none focus:z-10"
             required
           />
@@ -125,22 +119,61 @@ function IconPicker({
 }
 
 export function SubdomainForm({ host }: { host?: string }) {
+  const [subdomain, setSubdomain] = useState("");
   const [icon, setIcon] = useState("");
+  const [error, setError] = useState<string | undefined>();
+  const [isPending, setIsPending] = useState(false);
 
-  const [state, action, isPending] = useActionState<CreateState, FormData>(
-    createSubdomainAction,
-    {},
-  );
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(undefined);
+    setIsPending(true);
+
+    try {
+      const response = await fetch("/api/subdomains", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subdomain, icon }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        subdomain?: string;
+        url?: string;
+      };
+
+      if (!response.ok) {
+        setError(data.error ?? "Failed to create subdomain");
+        setIsPending(false);
+        return;
+      }
+
+      if (data.url) {
+        const target = new URL(data.url);
+        if (
+          target.protocol === "https:" &&
+          (!host || target.hostname === `${data.subdomain}.${host}`)
+        ) {
+          window.location.assign(target.toString());
+          return;
+        }
+      }
+
+      setError("Unexpected response while creating subdomain");
+      setIsPending(false);
+    } catch {
+      setError("Failed to create subdomain");
+      setIsPending(false);
+    }
+  };
 
   return (
-    <form action={action} className="space-y-4">
-      <SubdomainInput defaultValue={state?.subdomain} host={host} />
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <SubdomainInput value={subdomain} onChange={setSubdomain} host={host} />
 
-      <IconPicker icon={icon} setIcon={setIcon} defaultValue={state?.icon} />
+      <IconPicker icon={icon} setIcon={setIcon} />
 
-      {state?.error && (
-        <div className="text-sm text-red-500">{state.error}</div>
-      )}
+      {error && <div className="text-sm text-red-500">{error}</div>}
 
       <Button type="submit" className="w-full" disabled={isPending || !icon}>
         {isPending ? "Creating..." : "Create Subdomain"}
