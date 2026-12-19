@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trash2, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { deleteSubdomainAction } from "@/app/s/www/actions";
 
 type Tenant = {
   subdomain: string;
@@ -19,8 +19,6 @@ type DeleteState = {
 };
 
 function DashboardHeader({ rootDomain }: { rootDomain: string }) {
-  // TODO: add auth
-
   return (
     <div className="flex justify-between items-center mb-8">
       <h1 className="text-3xl font-bold">Subdomain Management</h1>
@@ -117,10 +115,33 @@ export function AdminDashboard({
   tenants: Tenant[];
   rootDomain: string;
 }) {
-  const [state, action, isPending] = useActionState<DeleteState, FormData>(
-    deleteSubdomainAction,
-    {},
-  );
+  const router = useRouter();
+  const [state, setState] = useState<DeleteState>({});
+  const [isPending, setIsPending] = useState(false);
+
+  async function action(formData: FormData) {
+    setState({});
+    setIsPending(true);
+    try {
+      const response = await fetch("/api/admin/subdomains", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subdomain: formData.get("subdomain") }),
+        redirect: "error",
+      });
+      if (response.status !== 204) {
+        const data = await response.json().catch(() => null);
+        setState({ error: typeof data?.error === "string" ? data.error : "Unable to delete subdomain" });
+        return;
+      }
+      setState({ success: "Subdomain deleted" });
+      router.refresh();
+    } catch {
+      setState({ error: "Unable to delete subdomain" });
+    } finally {
+      setIsPending(false);
+    }
+  }
 
   return (
     <div className="space-y-6 relative p-4 md:p-8">
