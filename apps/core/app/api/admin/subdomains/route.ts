@@ -1,7 +1,15 @@
+import { config } from "@platform/config";
 import { redis } from "@/lib/redis";
 
 const headers = { "Cache-Control": "private, no-store" };
-const protectedNames = new Set(["cool", "nice", "www", "admin", "shield", "core"]);
+const protectedNames = new Set([
+	"www",
+	"admin",
+	"shield",
+	"core",
+	config.subdomains.primary,
+	config.subdomains.secondary,
+]);
 
 function error(message: string, status: number) {
 	return Response.json({ error: message }, { status, headers });
