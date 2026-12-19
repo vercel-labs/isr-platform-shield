@@ -326,4 +326,4 @@ Public subdomain creation on the `www` homepage intentionally uses a dedicated R
 
 A credentialed page `POST` can open a general Server Action dispatch path rather than authorizing only the mutation displayed on that page. The public bypass rules therefore authenticate page reads and the dedicated `POST /api/subdomains` route only. That handler creates subdomains; it cannot perform admin deletes.
 
-Admin deletes use a separate `DELETE /api/admin/subdomains` handler. Both it and the dashboard independently verify the visitor’s Passport identity and subject allowlist before touching tenant data. They get no Shield bypass credential. See [admin setup](/apps/core/README.md#admin-access).
+The demo management dashboard and delete handler are intentionally public on `www`. Shield gives the upstream credential to `GET`/`HEAD /admin` and `DELETE /api/admin/subdomains` only for management. Both are uncached, all page `POST`s remain outside the credentialed routes, and reserved validation names cannot be deleted. See [public demo management](/apps/core/README.md#public-demo-management).

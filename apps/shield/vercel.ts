@@ -35,6 +35,7 @@ const target = process.env.VERCEL_TARGET_ENV ?? process.env.VERCEL_ENV;
 const useCoreBypass = target === "preview" || target === "production";
 const bypassHeader = "x-vercel-protection-bypass";
 const bypassCookie = "x-vercel-set-bypass-cookie";
+const wwwHost = "^www\\.[^.]+\\.[^.]+$";
 
 function coreBypassRewrite(
   src: string,
@@ -42,17 +43,21 @@ function coreBypassRewrite(
   {
     methods = ["GET", "HEAD"],
     host,
-    cache = false,
+    cache,
   }: {
     methods?: string[];
     host?: string;
-    cache?: boolean;
+    cache?: "tenant" | "no-store";
   } = {},
 ): Route {
   const route = routes.rewrite(src, dest, {
     requestHeaders: { [bypassHeader]: deploymentEnv("VERCEL_BYPASS_TOKEN") },
     ...(host ? { has: [matchers.host(host)] } : {}),
-    ...(cache ? { responseHeaders: cacheHeader } : {}),
+    ...(cache && {
+      responseHeaders: cache === "tenant"
+        ? cacheHeader
+        : { "Cache-Control": "no-store", "CDN-Cache-Control": "no-store" },
+    }),
   }) as Route;
 
   return {
@@ -78,10 +83,8 @@ export const config: VercelConfig = {
       ],
       permanent: true,
     }) as Redirect,
-    // Only public reads and the dedicated www POST /api/subdomains Route
-    // Handler get the Core credential. Keep all page POSTs (which can
-    // dispatch Next.js Server Actions), admin, other APIs, and the catch-all
-    // without an injected credential.
+    // Only public reads and explicitly scoped demo writes get the Core
+    // credential. Page POSTs, other APIs, and fallback routes do not.
     ...(useCoreBypass
       ? [
           coreBypassRewrite(
@@ -94,19 +97,28 @@ export const config: VercelConfig = {
             `https://${core}/api/subdomains`,
             {
               methods: ["POST"],
-              host: "^www\\.[^.]+\\.[^.]+$",
+              host: wwwHost,
             },
+          ),
+          coreBypassRewrite("/admin", `https://${core}/s/www/admin`, {
+            host: wwwHost,
+            cache: "no-store",
+          }),
+          coreBypassRewrite(
+            "/api/admin/subdomains",
+            `https://${core}/api/admin/subdomains`,
+            { methods: ["DELETE"], host: wwwHost, cache: "no-store" },
           ),
           coreBypassRewrite("/", `https://${core}/s/$subdomain`, {
             host: "^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$",
-            cache: true,
+            cache: "tenant",
           }),
           coreBypassRewrite(
             "/((?![aA][dD][mM][iI][nN]$)[a-zA-Z0-9-]+)",
             `https://${core}/s/$subdomain/$1`,
             {
               host: "^(?<subdomain>[a-zA-Z0-9-]+)\\.[^.]+\\.[^.]+$",
-              cache: true,
+              cache: "tenant",
             },
           ),
         ]

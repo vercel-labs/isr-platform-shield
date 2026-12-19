@@ -1,10 +1,9 @@
 import { config } from "@platform/config";
-import { adminAccess } from "@/lib/admin-auth";
 import { getAllSubdomains } from "@/lib/subdomains";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminDashboard } from "./dashboard";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
 	title: `Admin Dashboard | ${config.rootDomain}`,
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-	if ((await adminAccess(await headers())) !== 200) notFound();
 	const tenants = await getAllSubdomains();
 
 	return (
