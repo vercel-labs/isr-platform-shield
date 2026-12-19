@@ -18,11 +18,9 @@ The main Next.js application that serves blog posts with subdomain support.
 
 > **Why `POST /api/subdomains` instead of a Server Action?** Subdomain creation intentionally uses a dedicated Route Handler (`apps/core/app/api/subdomains/route.ts`) rather than a Next.js Server Action so Shield can keep all page rewrites `GET`/`HEAD`-only and avoid opening a general Server Action dispatch path through the public proxy. See [Core Deployment Protection and Public Writes](/docs/ARCHITECTURE.md#core-deployment-protection-and-public-writes).
 
-## Admin access
+## Public demo management
 
-The dashboard and `DELETE /api/admin/subdomains` independently require a verified [Passport identity](https://vercel.com/docs/passport/read-identity) from the Core project and an explicitly allowed subject. To enable them, configure Passport on Core, enable Vercel system environment variables, and set `ADMIN_PASSPORT_ISSUER`, `ADMIN_PASSPORT_AUDIENCE` (the expected Core deployment audience for that environment), and `ADMIN_PASSPORT_SUBJECTS` (a comma-separated list of allowed opaque Passport `sub` values). Missing configuration or identity denies access; local development fixtures are not accepted. A non-Passport deployment should leave the admin surface disabled or replace the authorization helper with its own verified identity and admin policy.
-
-The delete handler is intentionally separate from public subdomain creation. Shield does not inject its deployment bypass credential for either admin route. Keeping the admin flow on `www` is a separate routing and identity decision.
+On Shield's `www` host, `/admin` lists shared demo subdomains and `DELETE /api/admin/subdomains` lets any visitor remove a non-reserved name. Both routes are uncached. No Passport configuration is required for the public demo, and the handler keeps the reserved names used by validation. Do not use this policy with private data or production tenant management.
 
 ## Environment variables
 

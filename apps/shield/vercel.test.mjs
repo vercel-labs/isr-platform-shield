@@ -22,9 +22,9 @@ function credentialedRoutes(routes) {
 }
 
 for (const target of ["preview", "production"]) {
-  test(`${target}: only public reads and www POST /api/subdomains get the upstream secret`, () => {
+  test(`${target}: only public reads and explicit demo writes get the upstream secret`, () => {
     const rules = credentialedRoutes(loadRoutes({ VERCEL_TARGET_ENV: target }));
-    assert.equal(rules.length, 5);
+    assert.equal(rules.length, 7);
     const matches = (pathname, method = "GET") =>
       rules.filter((rule) => rule.methods.includes(method) && new RegExp(rule.src).test(pathname));
 
@@ -33,7 +33,7 @@ for (const target of ["preview", "production"]) {
       assert.equal(matches(path, "HEAD").length, 1, path);
       assert.equal(matches(path, "POST").length, 0, path);
     }
-    for (const path of ["/admin", "/Admin", "/admin/", "/api/delete", "/api/shield/invalidate", "/s/www/admin", "/_next/image"]) {
+    for (const path of ["/Admin", "/admin/", "/api/delete", "/api/shield/invalidate", "/s/www/admin", "/_next/image"]) {
       assert.equal(matches(path, "GET").length, 0, path);
       assert.equal(matches(path, "POST").length, 0, path);
     }
@@ -50,6 +50,33 @@ for (const target of ["preview", "production"]) {
     assert.ok(!hostRegex.test("high-performance-platform.com"));
     assert.ok(!postSubdomains[0].transforms.some(({ type, target }) =>
       type === "response.headers" && target.key === "CDN-Cache-Control"));
+
+    const www = "www.high-performance-platform.com";
+    const tenant = "cool.high-performance-platform.com";
+    const matchesOnHost = (path, method, host) => matches(path, method).filter((rule) =>
+      (rule.has ?? []).every((condition) => condition.type === "host" && new RegExp(condition.value).test(host)),
+    );
+    for (const [path, method, dest] of [
+      ["/admin", "GET", "https://$CORE_HOST/s/www/admin"],
+      ["/admin", "HEAD", "https://$CORE_HOST/s/www/admin"],
+      ["/api/admin/subdomains", "DELETE", "https://$CORE_HOST/api/admin/subdomains"],
+    ]) {
+      const [rule, ...others] = matchesOnHost(path, method, www);
+      assert.equal(others.length, 0);
+      assert.equal(rule.dest, dest);
+      for (const header of ["Cache-Control", "CDN-Cache-Control"]) {
+        assert.ok(rule.transforms.some(({ type, target, args }) =>
+          type === "response.headers" && target.key === header && args === "no-store"));
+      }
+      assert.equal(matchesOnHost(path, method, tenant).length, 0);
+    }
+    for (const [path, method] of [
+      ["/", "POST"], ["/admin", "POST"], ["/admin", "DELETE"],
+      ["/api/admin/subdomains", "GET"], ["/api/admin/subdomains", "POST"],
+      ["/api/admin/subdomains/extra", "DELETE"], ["/api/delete", "DELETE"],
+    ]) {
+      assert.equal(matchesOnHost(path, method, www).length, 0);
+    }
 
     for (const rule of rules) {
       assert.ok(rule.dest.startsWith("https://$CORE_HOST/"));

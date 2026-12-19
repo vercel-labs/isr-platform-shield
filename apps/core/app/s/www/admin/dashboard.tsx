@@ -146,6 +146,7 @@ export function AdminDashboard({
   return (
     <div className="space-y-6 relative p-4 md:p-8">
       <DashboardHeader rootDomain={rootDomain} />
+      <p className="text-sm text-muted-foreground">This is a shared demo. Anyone can delete a non-reserved subdomain.</p>
       <TenantGrid
         tenants={tenants}
         rootDomain={rootDomain}

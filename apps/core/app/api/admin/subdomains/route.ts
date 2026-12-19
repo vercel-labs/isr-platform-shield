@@ -1,4 +1,3 @@
-import { adminAccess } from "@/lib/admin-auth";
 import { redis } from "@/lib/redis";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -9,9 +8,7 @@ function error(message: string, status: number) {
 }
 
 export async function DELETE(request: Request) {
-	const access = await adminAccess(request.headers);
-	if (access !== 200) return error("Admin access required", access);
-
+	// Demo subdomains are shared: any visitor may delete a non-reserved name.
 	const fetchSite = request.headers.get("sec-fetch-site");
 	if (fetchSite && fetchSite !== "same-origin") return error("Forbidden origin", 403);
 	const mediaType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
