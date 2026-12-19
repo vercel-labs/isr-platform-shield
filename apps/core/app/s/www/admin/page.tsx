@@ -1,5 +1,8 @@
 import { config } from "@platform/config";
+import { adminAccess } from "@/lib/admin-auth";
 import { getAllSubdomains } from "@/lib/subdomains";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AdminDashboard } from "./dashboard";
 
@@ -9,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-	// TODO: You can add authentication here with your preferred auth provider
+	if ((await adminAccess(await headers())) !== 200) notFound();
 	const tenants = await getAllSubdomains();
 
 	return (

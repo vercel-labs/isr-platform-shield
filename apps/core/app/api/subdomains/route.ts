@@ -3,7 +3,7 @@
  *
  * Intentionally NOT a Next.js Server Action: in App Router, any page route that
  * accepts POST can dispatch any Server Action ID sent in the `Next-Action`
- * header (including admin actions like `deleteSubdomainAction`). Keeping all
+ * header (including actions not rendered on the page). Keeping all
  * Shield page rewrites GET/HEAD-only and authenticating only `POST /api/subdomains`
  * prevents unauthenticated callers from reaching other Core Server Actions
  * through Shield's Deployment Protection bypass header.
