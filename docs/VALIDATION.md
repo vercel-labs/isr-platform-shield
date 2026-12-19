@@ -17,7 +17,15 @@ The `validator` package includes several integration tests to ensure the correct
 - `<subdomains.primary>.<rootDomain>/` — primary subdomain homepage
 - `<subdomains.primary>.<rootDomain>/<n>` — blog post
 
-Run the tests with `pnpm run validate:routing`.
+Run `pnpm validate:routing` locally against a deployed Shield/Core pair. Set `NEXT_PUBLIC_ROOT_DOMAIN` to the deployment’s public root domain and `CORE_HOST` to its protected origin. Point the suite at an environment where Shield has the upstream bypass secret; the validator itself does not need the secret. Without `ALT_DOMAIN`, the tests use the primary domain. The routing suite checks that the dashboard stays on `www` without a redirect, sends `Cache-Control: no-store`, and that Core requires authentication directly.
+
+The suite is read-only by default. To exercise public creation and deletion against a demo deployment, opt in explicitly:
+
+```sh
+NEXT_PUBLIC_ROOT_DOMAIN=demo.example.com CORE_HOST=core.example.com VALIDATOR_ALLOW_WRITES=1 pnpm validate:routing
+```
+
+The write check generates one disposable tenant, verifies its public page, and deletes only that tenant after a confirmed create. It never attempts to delete seeded fixtures. Run against a deployment with the configured validation-tenant protection fix (PR #20) applied. An interrupted run or an unconfirmed create may leave a `validator-…` tenant for manual cleanup.
 
 ## Cache behavior
 

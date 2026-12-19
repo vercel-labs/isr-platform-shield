@@ -6,9 +6,9 @@
     "@platform/config": "workspace:*"
   },
   "scripts": {
-    "validate": "jest",
-    "validate:routing": "jest routing.test.ts",
-    "validate:cache": "jest cache.test.ts"
+    "validate": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "validate:routing": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js routing.test.ts",
+    "validate:cache": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js cache.test.ts"
   },
   "devDependencies": {
     "@types/jest": "^29.5.12",

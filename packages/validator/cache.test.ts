@@ -19,7 +19,7 @@ describe("Cache", () => {
 
 			await sleep(3000);
 
-			const response2 = await requestPage(urls.altWww);
+			const response2 = await requestPage(config.altDomain ? urls.altWww : urls.homepage);
 			expect(response2.status).toBe(200);
 
 			const h2 = new Headers(response2.headers);
@@ -64,7 +64,7 @@ describe("Cache", () => {
 
 			await sleep(3000);
 
-			const response2 = await requestPage(urls.altPrimarySubdomain);
+			const response2 = await requestPage(config.altDomain ? urls.altPrimarySubdomain : urls.primarySubdomain);
 			expect(response2.status).toBe(200);
 
 			const h2 = new Headers(response2.headers);
@@ -73,7 +73,7 @@ describe("Cache", () => {
 	});
 
 	test("should serve blog post page from cache", async () => {
-		const response = await requestPage(urls.altPrimaryPost);
+		const response = await requestPage(config.altDomain ? urls.altPrimaryPost : urls.primaryPost);
 		expect(response.status).toBe(200);
 
 		const h = new Headers(response.headers);
@@ -89,7 +89,7 @@ describe("Cache", () => {
 
 			await sleep(3000);
 
-			const response2 = await requestPage(urls.altPrimaryPost);
+			const response2 = await requestPage(config.altDomain ? urls.altPrimaryPost : urls.primaryPost);
 			expect(response2.status).toBe(200);
 
 			const h2 = new Headers(response2.headers);
@@ -99,7 +99,7 @@ describe("Cache", () => {
 
 			await sleep(3000);
 
-			const response2 = await requestPage(urls.altPrimaryPost);
+			const response2 = await requestPage(config.altDomain ? urls.altPrimaryPost : urls.primaryPost);
 			expect(response2.status).toBe(200);
 
 			const h2 = new Headers(response2.headers);
@@ -112,14 +112,15 @@ describe("Cache", () => {
 		expect(response.status).toBe(200);
 
 		const html = await response.text();
-		expect(html).toContain("😎");
-		expect(html).toContain(config.subdomains.primary);
+		const primaryHost = new URL(urls.primarySubdomain).hostname;
+		const secondaryHost = new URL(urls.secondarySubdomain).hostname;
+		expect(primaryHost).not.toBe(secondaryHost);
+		expect(html).toContain(`<title>${primaryHost}</title>`);
 
-		const response2 = await fetch(urls.secondarySubdomain);
-		expect(response.status).toBe(200);
-
+		const response2 = await requestPage(urls.secondarySubdomain);
+		expect(response2.status).toBe(200);
 		const html2 = await response2.text();
-		expect(html2).not.toContain("😎");
-		expect(html2).not.toContain("cool");
+		expect(html2).toContain(`<title>${secondaryHost}</title>`);
+		expect(html2).not.toContain(`<title>${primaryHost}</title>`);
 	});
 });
