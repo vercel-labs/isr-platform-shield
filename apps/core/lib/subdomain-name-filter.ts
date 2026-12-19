@@ -1,18 +1,7 @@
-// Deliberately small English blocklist for the public demo. Match complete
-// hyphen-separated words to avoid rejecting unrelated names by substring.
-const blockedWords = new Set([
-	"asshole",
-	"bitch",
-	"cunt",
-	"dickhead",
-	"fuck",
-	"fucker",
-	"fucking",
-	"motherfucker",
-	"shit",
-	"shitty",
-]);
+import { Profanity } from "@2toad/profanity";
+
+const profanity = new Profanity({ languages: ["en"], wholeWord: true });
 
 export function hasBlockedSubdomainWord(label: string): boolean {
-	return label.split("-").some((word) => blockedWords.has(word));
+	return profanity.exists(label.replaceAll("-", " "));
 }
