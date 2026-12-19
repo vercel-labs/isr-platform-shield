@@ -20,7 +20,7 @@ The main Next.js application that serves blog posts with subdomain support.
 
 ## Public demo management
 
-On Shield's `www` host, `/admin` lists shared demo subdomains and `DELETE /api/admin/subdomains` lets any visitor remove a non-reserved name. Both routes are uncached. No Passport configuration is required for the public demo, and the handler keeps the reserved names used by validation. Do not use this policy with private data or production tenant management.
+On Shield's `www` host, `/admin` lists shared demo subdomains and `DELETE /api/admin/subdomains` lets any visitor remove a non-reserved name. Both routes are uncached. No Passport configuration is required for the public demo, and the handler protects the primary and secondary tenant names from Core’s [validation configuration](/packages/config/README.md). If you override those names, use the same configuration for Core, seeding, and the validator. Do not use this policy with private data or production tenant management.
 
 ## Environment variables
 
