@@ -11,10 +11,12 @@ The main Next.js application that serves blog posts with subdomain support.
 
 ## Pages
 
-- `/s/www` - Main landing page
+- `/s/www` - Main landing page (subdomain creation form submits to `POST /api/subdomains`)
 - `/s/[subdomain]` - Subdomain-specific page with random posts
 - `/s/[subdomain]/[id]` - Individual blog post page
 - `/s/www/admin` - Admin dashboard for managing subdomains
+
+> **Why `POST /api/subdomains` instead of a Server Action?** Subdomain creation intentionally uses a dedicated Route Handler (`apps/core/app/api/subdomains/route.ts`) rather than a Next.js Server Action so Shield can keep all page rewrites `GET`/`HEAD`-only and avoid exposing admin Server Actions (`deleteSubdomainAction`) via `Next-Action` header dispatch. See [Core Deployment Protection and Public Writes](/docs/ARCHITECTURE.md#core-deployment-protection-and-public-writes).
 
 ## Environment variables
 
