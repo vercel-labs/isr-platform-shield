@@ -13,6 +13,7 @@
 import { config } from "@platform/config";
 import { NextRequest, NextResponse } from "next/server";
 import { redis } from "@/lib/redis";
+import { hasBlockedSubdomainWord } from "@/lib/subdomain-name-filter";
 import { isValidIcon } from "@/lib/subdomains";
 
 const RESERVED_SUBDOMAINS = new Set(["www", "admin", "shield", "core"]);
@@ -101,6 +102,13 @@ export async function POST(req: NextRequest) {
 				error:
 					"Subdomain can only have lowercase letters, numbers, and hyphens, cannot start or end with a hyphen, and must be 63 characters or fewer.",
 			},
+			{ status: 400, headers: { "Cache-Control": "no-store" } },
+		);
+	}
+
+	if (hasBlockedSubdomainWord(subdomain)) {
+		return NextResponse.json(
+			{ error: "Please choose a different subdomain name." },
 			{ status: 400, headers: { "Cache-Control": "no-store" } },
 		);
 	}
