@@ -1,19 +1,17 @@
 # Validator
 
-Integration tests for routing and cache behavior against deployed URLs.
+Run locally against a deployed Shield/Core pair to check routing and CDN cache behavior. Requests are read-only unless you explicitly enable the disposable-tenant smoke test.
 
 Configuration lives in `@platform/config` — see [packages/config/README.md](/packages/config/README.md).
 
 ## Usage
 
+From the monorepo root or this package:
+
 ```bash
-# From monorepo root
 pnpm validate
 pnpm validate:routing
 pnpm validate:cache
-
-# From this package
-pnpm test
-pnpm test routing.test.ts
-pnpm test cache.test.ts
 ```
+
+See the [deployment prerequisites and opt-in write command](/docs/VALIDATION.md#routing).
