@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Rate limit creations",
+    "active": true,
+    "conditionGroup": [{ "conditions": [
+      { "type": "method", "op": "eq", "value": "POST" },
+      { "type": "path", "op": "eq", "value": "/api/subdomains" }
+    ] }],
+    "action": { "mitigate": { "action": "rate_limit", "rateLimit": {
+      "action": "rate_limit", "algo": "fixed_window", "keys": ["ip"], "limit": 10, "window": 60
+    } } }
+  },
+  {
+    "name": "Rate limit deletions",
+    "active": true,
+    "conditionGroup": [{ "conditions": [
+      { "type": "method", "op": "eq", "value": "DELETE" },
+      { "type": "path", "op": "eq", "value": "/api/admin/subdomains" }
+    ] }],
+    "action": { "mitigate": { "action": "rate_limit", "rateLimit": {
+      "action": "rate_limit", "algo": "fixed_window", "keys": ["ip"], "limit": 10, "window": 60
+    } } }
+  }
+]

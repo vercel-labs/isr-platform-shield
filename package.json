@@ -11,6 +11,7 @@
 		"format": "biome format --write",
 		"deploy:core": "turbo run deploy:core --filter=@platform/core",
 		"deploy:shield": "turbo run deploy:shield --filter=@platform/shield",
+		"firewall:shield": "node bin/shield-firewall.mjs",
 		"deploy:all": "turbo run deploy:all",
 		"touch:core": "turbo run touch --filter=@platform/core",
 		"touch:shield": "turbo run touch --filter=@platform/shield",

@@ -37,6 +37,25 @@ CDN rewrites cannot attach an OIDC token. To authenticate public tenant pages an
 
 Shield injects the secret only on public read routes and the dedicated demo endpoints on `www`: `GET`/`HEAD /admin`, `POST /api/subdomains`, and `DELETE /api/admin/subdomains`. Management responses are uncached. Any visitor may delete a non-reserved demo subdomain. No page `POST`, invalidation endpoint, or catch-all rewrite receives the secret. See [architecture](/docs/ARCHITECTURE.md#core-deployment-protection-and-public-writes).
 
+## Firewall rules
+
+[`firewall-rules.json`](./firewall-rules.json) defines the two project-level WAF rate limits for the public create and delete routes. From the repository root, with the Vercel CLI signed in, supply the owning team slug and **Shield** project ID (not Core’s):
+
+```sh
+pnpm firewall:shield --scope "$SHIELD_TEAM_SLUG" --project "$SHIELD_PROJECT_ID"
+pnpm firewall:shield --scope "$SHIELD_TEAM_SLUG" --project "$SHIELD_PROJECT_ID" --stage
+```
+
+The first command is read-only. The second adds missing rules or updates matching rules by ID, skips unchanged rules, and displays the draft diff. It refuses to stage over an existing draft or ambiguous rule match. The script pins a CLI version that supports `rules update --data` and never publishes. If staging is interrupted, review the draft before retrying.
+
+Once you’ve reviewed the **entire** draft and confirmed it contains only intended changes, publish it separately in the dashboard or with the [Firewall CLI](https://vercel.com/docs/cli/firewall):
+
+```sh
+pnpm dlx vercel@69.6.1 firewall publish --scope "$SHIELD_TEAM_SLUG" --project "$SHIELD_PROJECT_ID"
+```
+
+This is separate from deploying the app. Other Firewall rules and settings aren’t managed by this script.
+
 ## Development
 
 ```bash
